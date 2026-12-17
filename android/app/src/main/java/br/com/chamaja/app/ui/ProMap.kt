@@ -3,6 +3,7 @@ package br.com.chamaja.app.ui
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,70 +22,158 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import br.com.chamaja.app.BuildConfig
 import br.com.chamaja.app.data.Place
 import br.com.chamaja.app.data.Professional
 import br.com.chamaja.app.data.distanceKm
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.*
 import kotlinx.coroutines.delay
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.pow
+import kotlin.math.sin
 
 /** Região visível: centro e raio até o canto da tela. */
 data class Region(val lat: Double, val lng: Double, val radiusKm: Double)
 
 /** Centro usado antes de o cliente informar onde está (Praça da Sé, São Paulo). */
 private val FALLBACK = LatLng(-23.5505, -46.6333)
-private const val ZOOM = 13.6f
 
-/** Mapa com a posição do cliente e os profissionais. [recenter] muda quando a câmera deve voltar para [me]. */
+/**
+ * Mapa com a posição do cliente e os profissionais. [recenter] muda quando a câmera deve voltar para [me].
+ * Ruas do OpenStreetMap, desenhadas pelo MapLibre, sem chave de API.
+ */
 @Composable
 fun ProMap(me: Place?, pros: List<Professional>, selected: String?, recenter: Int, onSelect: (String?) -> Unit, onRegion: (Region) -> Unit, modifier: Modifier = Modifier) {
-    if (BuildConfig.HAS_MAPS) GoogleProMap(me, pros, selected, recenter, onSelect, onRegion, modifier)
-    else SimpleProMap(me, pros, selected, recenter, onSelect, onRegion, modifier)
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val uri = LocalUriHandler.current
+    val select by rememberUpdatedState(onSelect)
+    val report by rememberUpdatedState(onRegion)
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    var late by remember { mutableStateOf(false) }
+    var moves by remember { mutableIntStateOf(0) }
+    val view = remember {
+        MapLibre.getInstance(context.applicationContext)
+        val start = me?.let { LatLng(it.lat, it.lng) } ?: FALLBACK
+        // textureMode evita que o mapa cubra os outros elementos nas transições de tela.
+        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true).logoEnabled(false).attributionEnabled(false).compassEnabled(false)
+            .rotateGesturesEnabled(false).tiltGesturesEnabled(false).camera(CameraPosition.Builder().target(start).zoom(STREET_ZOOM).build())).apply {
+            onCreate(null)
+            getMapAsync { m ->
+                map = m
+                m.addOnCameraIdleListener { moves++ }
+                m.addOnMapClickListener { at ->
+                    val p = m.projection.toScreenLocation(at); val slop = 10 * density
+                    val hit = m.queryRenderedFeatures(RectF(p.x - slop, p.y - slop, p.x + slop, p.y + slop), PINS).firstOrNull()
+                    select(hit?.getStringProperty("id")); true
+                }
+                m.setStyle(Style.Builder().fromUri(BuildConfig.MAP_STYLE_URL)) { s -> prepare(s, density); style = s }
+            }
+        }
+    }
+    DisposableEffect(lifecycle) {
+        var started = false; var resumed = false
+        val observer = LifecycleEventObserver { _, e -> when (e) {
+            Lifecycle.Event.ON_START -> { view.onStart(); started = true }
+            Lifecycle.Event.ON_RESUME -> { view.onResume(); resumed = true }
+            Lifecycle.Event.ON_PAUSE -> { view.onPause(); resumed = false }
+            Lifecycle.Event.ON_STOP -> { view.onStop(); started = false }
+            else -> Unit
+        } }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); if (resumed) view.onPause(); if (started) view.onStop(); view.onDestroy() }
+    }
+    LaunchedEffect(Unit) { delay(5000); late = true }
+    LaunchedEffect(me, recenter, style) {
+        if (style != null && me != null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lng), STREET_ZOOM))
+    }
+    LaunchedEffect(moves, style) {
+        val m = map ?: return@LaunchedEffect
+        if (style == null) return@LaunchedEffect
+        delay(400)
+        val c = m.cameraPosition.target ?: return@LaunchedEffect
+        val corner = m.projection.visibleRegion.latLngBounds.northEast
+        report(Region(c.latitude, c.longitude, distanceKm(c.latitude, c.longitude, corner.latitude, corner.longitude).coerceIn(0.5, 500.0)))
+    }
+    LaunchedEffect(style, me) {
+        val s = style ?: return@LaunchedEffect
+        val none = FeatureCollection.fromFeatures(emptyList<Feature>())
+        s.getSourceAs<GeoJsonSource>(ME)?.setGeoJson(me?.let { FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat))) } ?: none)
+        s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(me?.let { FeatureCollection.fromFeature(Feature.fromGeometry(circle(it, 0.9))) } ?: none)
+    }
+    LaunchedEffect(style, pros, selected) {
+        style?.getSourceAs<GeoJsonSource>(PINS)?.setGeoJson(FeatureCollection.fromFeatures(pros.map { p ->
+            Feature.fromGeometry(Point.fromLngLat(p.lng, p.lat)).apply {
+                addStringProperty("id", p.id); addStringProperty("icon", if (p.id == selected) "active" else "normal"); addNumberProperty("order", if (p.id == selected) 1 else 0)
+            }
+        }))
+    }
+    Box(modifier.clipToBounds().background(Color(0xFFE6E6EA))) {
+        AndroidView({ view }, Modifier.fillMaxSize()) { it.contentDescription = "Mapa com profissionais. Arraste para mover e use dois dedos para aproximar." }
+        Text("OpenFreeMap © OpenMapTiles © OpenStreetMap", Modifier.align(Alignment.BottomStart).clickable { uri.openUri("https://www.openstreetmap.org/copyright") }
+            .background(Color(0xCCFFFFFF)).padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 10.sp, lineHeight = 13.sp, color = Muted)
+        // Provedor lento ou sem conexão: cobre o mapa vazio até as ruas chegarem.
+        if (style == null && late) SimpleProMap(me, pros, selected, recenter, onSelect, onRegion, Modifier.fillMaxSize())
+    }
 }
 
-@Composable
-private fun GoogleProMap(me: Place?, pros: List<Professional>, selected: String?, recenter: Int, onSelect: (String?) -> Unit, onRegion: (Region) -> Unit, modifier: Modifier) {
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(me?.let { LatLng(it.lat, it.lng) } ?: FALLBACK, ZOOM) }
-    val density = LocalDensity.current.density
-    var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(me, recenter, loaded) {
-        if (loaded && me != null) camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lng), ZOOM))
-    }
-    LaunchedEffect(camera.isMoving, loaded) {
-        if (camera.isMoving || !loaded) return@LaunchedEffect
-        delay(400)
-        val b = camera.projection?.visibleRegion?.latLngBounds ?: return@LaunchedEffect
-        val c = camera.position.target
-        onRegion(Region(c.latitude, c.longitude, distanceKm(c.latitude, c.longitude, b.northeast.latitude, b.northeast.longitude).coerceIn(0.5, 500.0)))
-    }
-    GoogleMap(modifier, cameraPositionState = camera, onMapLoaded = { loaded = true }, onMapClick = { onSelect(null) },
-        uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false, mapToolbarEnabled = false, compassEnabled = false)) {
-        // Os ícones só podem ser criados depois que o SDK do mapa inicia.
-        val normal = remember { BitmapDescriptorFactory.fromBitmap(pin(density, 38f, Purple)) }
-        val active = remember { BitmapDescriptorFactory.fromBitmap(pin(density, 48f, Ink)) }
-        me?.let {
-            val at = LatLng(it.lat, it.lng)
-            Circle(at, radius = 900.0, fillColor = Color(0x332F6BFF), strokeColor = Color(0x882F6BFF), strokeWidth = 2f)
-            Circle(at, radius = 75.0, fillColor = Color(0xFF1769FF), strokeColor = Color.White, strokeWidth = 8f, zIndex = 1f)
-        }
-        pros.forEach { p -> key(p.id) {
-            Marker(rememberUpdatedMarkerState(LatLng(p.lat, p.lng)), contentDescription = p.name, icon = if (p.id == selected) active else normal, zIndex = if (p.id == selected) 2f else 0f,
-                onClick = { onSelect(p.id); true })
-        } }
-    }
+private const val ME = "me"
+private const val AREA = "me-area"
+private const val PINS = "pros"
+/** O MapLibre usa blocos de 512 px: um nível a menos que a escala usual. */
+private const val STREET_ZOOM = 12.6
+
+/** Cria as camadas do app sobre as ruas. */
+private fun prepare(s: Style, density: Float) {
+    // A densidade explícita mantém o pino no mesmo tamanho em qualquer tela.
+    for ((name, width, color) in listOf(Triple("normal", 38f, Purple), Triple("active", 48f, Ink)))
+        s.addImage(name, pin(density, width, color).apply { this.density = (density * 160).toInt() })
+    for (id in listOf(AREA, ME, PINS)) s.addSource(GeoJsonSource(id))
+    val blue = android.graphics.Color.rgb(47, 107, 255)
+    s.addLayer(FillLayer(AREA, AREA).withProperties(fillColor(blue), fillOpacity(.2f)))
+    s.addLayer(LineLayer("me-border", AREA).withProperties(lineColor(blue), lineOpacity(.5f), lineWidth(1f)))
+    s.addLayer(CircleLayer(ME, ME).withProperties(circleColor(android.graphics.Color.rgb(23, 105, 255)), circleRadius(8f), circleStrokeColor(android.graphics.Color.WHITE), circleStrokeWidth(3f)))
+    s.addLayer(SymbolLayer(PINS, PINS).withProperties(iconImage(Expression.get("icon")), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true), symbolSortKey(Expression.get("order"))))
 }
+
+/** Círculo geográfico com raio em quilômetros. */
+private fun circle(at: Place, km: Double) = Polygon.fromLngLats(listOf((0..64).map {
+    val a = 2 * Math.PI * it / 64
+    Point.fromLngLat(at.lng + km / (111.32 * cos(Math.toRadians(at.lat))) * cos(a), at.lat + km / 110.57 * sin(a))
+}))
 
 /** Pino do mockup: gota roxa com o contorno de uma pessoa. */
 private fun pin(density: Float, widthDp: Float, color: Color): Bitmap {
@@ -102,7 +191,7 @@ private fun pin(density: Float, widthDp: Float, color: Color): Bitmap {
 }
 
 /**
- * Mapa usado quando não há chave do Google Maps. As ruas são apenas ilustrativas,
+ * Mapa usado quando o provedor das ruas não responde. As ruas são apenas ilustrativas,
  * mas posições, distâncias, arraste e zoom usam coordenadas reais.
  */
 @Composable

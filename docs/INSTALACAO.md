@@ -69,11 +69,11 @@ Abra a pasta `android` no Android Studio (JDK 17). Copie as chaves de `local.pro
 | Chave | Onde obter | Sem ela |
 |---|---|---|
 | `API_URL` | Endereço HTTPS da sua API, terminado em `/` | O APK release não conecta |
-| `MAPS_API_KEY` | Google Cloud, Maps SDK for Android | Mapa ilustrativo, com posições reais e sem ruas reais |
+| `MAP_STYLE_URL` | Opcional: provedor de mapas compatível com MapLibre | Usa o OpenFreeMap, gratuito, sem chave e sem garantia de disponibilidade |
 | `GOOGLE_WEB_CLIENT_ID` | Google Cloud, credencial OAuth "Aplicativo da Web" | Botão do Google oculto |
 | `FIREBASE_*` | Firebase, Configurações do projeto | Avisos só dentro do app, sem push |
 
-- **Maps**: restrinja a chave ao pacote `br.com.chamaja.app` e ao SHA-1 do certificado. O APK de testes usa o pacote `br.com.chamaja.app.debug`.
+- **Mapa**: se o provedor estiver fora do ar, o app mostra um mapa ilustrativo com as posições reais.
 - **Login com Google**: crie também uma credencial OAuth do tipo Android, com pacote e SHA-1. Use o ID "Aplicativo da Web" no app e em `GOOGLE_CLIENT_ID` no backend.
 - **Push**: no backend, preencha `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço em uma linha, ou com o caminho do arquivo. Nunca envie esse JSON para o repositório.
 

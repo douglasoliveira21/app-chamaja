@@ -36,8 +36,7 @@ serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", v
 coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version = "1.10.2" }
 coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
-maps-compose = { module = "com.google.maps.android:maps-compose", version = "6.7.2" }
-maps = { module = "com.google.android.gms:play-services-maps", version = "19.2.0" }
+maplibre = { module = "org.maplibre.gl:android-sdk-opengl", version = "13.8.0" }
 location = { module = "com.google.android.gms:play-services-location", version = "21.3.0" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version = "25.0.0" }
 credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }

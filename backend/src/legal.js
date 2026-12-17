@@ -20,7 +20,7 @@ export const privacyPage = () => page('Política de privacidade', `
 <li>Clientes veem nome, foto, telefone, serviços, avaliações e localização aproximada do profissional. CPF, CNPJ e endereço não são exibidos.</li>
 <li>O profissional vê o endereço do serviço na solicitação e recebe o telefone do cliente quando o orçamento é aceito.</li>
 <li>Nas avaliações aparecem seu primeiro nome, a inicial do sobrenome e sua foto.</li></ul>
-<h2>Fornecedores</h2><p>Usamos Google Maps, Firebase Cloud Messaging e Login com Google quando ativados, além de provedores de hospedagem e de e-mail.</p>
+<h2>Fornecedores</h2><p>O mapa é fornecido pelo OpenFreeMap, com dados do OpenStreetMap: ao abri-lo, o aparelho solicita as imagens da área exibida e o serviço recebe seu endereço IP. Usamos também Firebase Cloud Messaging e Login com Google, quando ativados, além de provedores de hospedagem e de e-mail.</p>
 <h2>Seus direitos</h2><p>No aplicativo, em Perfil, você pode corrigir dados, exportar uma cópia e excluir a conta. Para outros pedidos, fale com ${contact()}.</p>
 <h2>Retenção</h2><p>Ao excluir a conta, apagamos dados pessoais, mensagens e fotos. Registros de serviços e de segurança ficam sem identificação pessoal direta.</p>`);
 

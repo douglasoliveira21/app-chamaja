@@ -3,8 +3,8 @@
 API_URL=https://api.seudominio.com.br/
 # Opcional: endereço padrão do APK debug.
 #API_URL_DEBUG=http://192.168.0.10:3000/
-# Google Maps SDK for Android. Sem a chave, o app mostra um mapa simplificado.
-MAPS_API_KEY=
+# Opcional: outro estilo de mapa compatível com MapLibre. Vazio usa o OpenFreeMap, gratuito e sem chave.
+#MAP_STYLE_URL=
 # Login com Google: ID do cliente OAuth do tipo "Aplicativo da Web". Vazio esconde o botão.
 GOOGLE_WEB_CLIENT_ID=
 # Firebase Cloud Messaging (Configurações do projeto > Seus aplicativos). Vazio desativa o push.

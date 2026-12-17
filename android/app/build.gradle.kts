@@ -29,8 +29,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-        manifestPlaceholders["MAPS_API_KEY"] = setting("MAPS_API_KEY")
-        buildConfigField("boolean", "HAS_MAPS", setting("MAPS_API_KEY").isNotEmpty().toString())
+        buildConfigField("String", "MAP_STYLE_URL", "\"${setting("MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/bright")}\"")
         for (key in listOf("GOOGLE_WEB_CLIENT_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID")) {
             buildConfigField("String", key, "\"${setting(key)}\"")
         }
@@ -91,7 +90,7 @@ dependencies {
     implementation(libs.retrofit); implementation(libs.retrofit.serialization); implementation(libs.okhttp)
     implementation(libs.serialization); implementation(libs.coroutines.play)
     implementation(libs.coil); implementation(libs.coil.okhttp)
-    implementation(libs.maps.compose); implementation(libs.maps); implementation(libs.location)
+    implementation(libs.maplibre); implementation(libs.location)
     implementation(libs.firebase.messaging)
     implementation(libs.credentials); implementation(libs.credentials.play); implementation(libs.googleid)
     testImplementation(libs.junit)

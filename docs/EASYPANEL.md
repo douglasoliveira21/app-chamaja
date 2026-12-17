@@ -89,13 +89,12 @@ Na URL, escreva `@` como `%40` se ele aparecer no usuário ou na senha. Para a p
 
 **Conferência:** peça a recuperação de senha no app e receba o código.
 
-## Fase 7: Google Maps, push e login com Google
+## Fase 7: push e login com Google
 
-Cada item é independente. Os valores do app vão em `android/local.properties`, e depois é preciso recompilar. Veja [Instalação](INSTALACAO.md#3-configurar-e-compilar-o-app).
+O mapa já funciona sem chave nem pagamento (MapLibre, OpenFreeMap e OpenStreetMap). Cada item é independente. Os valores do app vão em `android/local.properties`, e depois é preciso recompilar. Veja [Instalação](INSTALACAO.md#3-configurar-e-compilar-o-app).
 
 | Recurso | No app | No EasyPanel |
 |---|---|---|
-| Mapa real | `MAPS_API_KEY` | nada |
 | Push | `FIREBASE_*` (quatro valores) | `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço em uma linha |
 | Login com Google | `GOOGLE_WEB_CLIENT_ID` | `GOOGLE_CLIENT_ID` com o mesmo valor |
 
@@ -105,7 +104,7 @@ Para pôr o JSON em uma linha:
 Get-Content conta-de-servico.json -Raw | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 5 | Set-Clipboard
 ```
 
-**Conferência:** o mapa mostra ruas reais, uma mensagem chega com o app fechado e o botão do Google aparece no login.
+**Conferência:** uma mensagem chega com o app fechado e o botão do Google aparece no login.
 
 ## Fase 8: backups
 

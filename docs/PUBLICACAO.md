@@ -1,11 +1,11 @@
 # Publicação na Google Play
 
-1. Coloque a API no ar com HTTPS e preencha `API_URL`, `MAPS_API_KEY` e, se for usar, Firebase e login com Google ([Instalação](INSTALACAO.md)).
+1. Coloque a API no ar com HTTPS e preencha `API_URL` e, se for usar, Firebase e login com Google ([Instalação](INSTALACAO.md)).
 2. Revise com um advogado os textos de privacidade e os termos em `backend/src/legal.js`. São modelos iniciais. Preencha `COMPANY_NAME` e `PRIVACY_EMAIL` no `.env`.
 3. Aumente `versionCode` e `versionName` em `android/app/build.gradle.kts` a cada envio.
 4. Gere o AAB com `.\gradlew.bat bundleRelease`.
 5. Crie o app no [Play Console](https://play.google.com/console), ative a Assinatura de apps do Google Play e envie o AAB para o teste interno.
-6. Cadastre o SHA-1 da **chave de assinatura do Google Play** (Play Console, Integridade do app) no Maps, no Firebase e no OAuth. Sem isso, mapa e login falham nas instalações feitas pela loja.
+6. Cadastre o SHA-1 da **chave de assinatura do Google Play** (Play Console, Integridade do app) no Firebase e no OAuth. Sem isso, o login com Google falha nas instalações feitas pela loja.
 7. Preencha a ficha:
    - Política de privacidade: `https://SUA-API/privacidade`
    - Exclusão de conta: `https://SUA-API/excluir-conta`
