@@ -1,0 +1,14 @@
+# Copie para local.properties (o Android Studio acrescenta sdk.dir sozinho).
+# Endereço público da API para o APK release. Precisa ser https e terminar com /.
+API_URL=https://api.seudominio.com.br/
+# Opcional: endereço padrão do APK debug.
+#API_URL_DEBUG=http://192.168.0.10:3000/
+# Google Maps SDK for Android. Sem a chave, o app mostra um mapa simplificado.
+MAPS_API_KEY=
+# Login com Google: ID do cliente OAuth do tipo "Aplicativo da Web". Vazio esconde o botão.
+GOOGLE_WEB_CLIENT_ID=
+# Firebase Cloud Messaging (Configurações do projeto > Seus aplicativos). Vazio desativa o push.
+FIREBASE_PROJECT_ID=
+FIREBASE_APP_ID=
+FIREBASE_API_KEY=
+FIREBASE_SENDER_ID=

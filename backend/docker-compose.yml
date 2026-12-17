@@ -1,0 +1,22 @@
+# Produção em um único servidor. Requer DB_PASSWORD e as variáveis do .env.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chamaja
+      POSTGRES_DB: chamaja
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U chamaja"], interval: 5s, retries: 10 }
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://chamaja:${DB_PASSWORD}@db:5432/chamaja
+    volumes: [uploads:/app/uploads]
+    # Publique somente para o proxy HTTPS (Caddy, Nginx) da mesma máquina.
+    ports: ["127.0.0.1:3000:3000"]
+volumes: { db: {}, uploads: {} }

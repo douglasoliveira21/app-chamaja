@@ -1,0 +1,13 @@
+# Segredos, dados e arquivos gerados nunca entram no repositório (ele é público).
+.env
+*.jks
+*.keystore
+keystore.properties
+local.properties
+google-services.json
+*service-account*.json
+node_modules/
+entrega/
+*.apk
+*.aab
+.DS_Store

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChamaJá | Administração</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="login" hidden>
+  <form id="login-form">
+    <h1>ChamaJá</h1>
+    <p>Painel administrativo</p>
+    <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
+    <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" id="login-error" role="alert"></p>
+    <button class="primary">Entrar</button>
+  </form>
+</main>
+<div id="panel" hidden>
+  <aside>
+    <strong>ChamaJá</strong>
+    <nav id="nav"></nav>
+    <button id="logout">Sair</button>
+  </aside>
+  <section>
+    <header><h1 id="title"></h1><div id="tools"></div></header>
+    <p id="message" role="status"></p>
+    <div id="content"></div>
+  </section>
+</div>
+<dialog id="dialog"><form method="dialog">
+  <h2 id="d-title"></h2><p id="d-text"></p>
+  <label id="d-label"><span id="d-caption"></span><textarea id="d-input" rows="3"></textarea></label>
+  <div class="actions"><button value="cancel" formnovalidate>Voltar</button><button value="ok" class="primary" id="d-ok"></button></div>
+</form></dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>
