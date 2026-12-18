@@ -4,6 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,6 +79,21 @@ private val FALLBACK = LatLng(-23.5505, -46.6333)
  */
 @Composable
 fun ProMap(me: Place?, pros: List<Professional>, selected: String?, recenter: Int, onSelect: (String?) -> Unit, onRegion: (Region) -> Unit, modifier: Modifier = Modifier) {
+    // Criar o mapa custa caro: espera a transição de tela terminar para não travar a animação.
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(MAP_DELAY_MS); show = true }
+    Box(modifier.clipToBounds().background(Color(0xFFE6E6EA))) {
+        AnimatedVisibility(show, Modifier.fillMaxSize(), enter = fadeIn(tween(200)), exit = ExitTransition.None) {
+            StreetMap(me, pros, selected, recenter, onSelect, onRegion, Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** Um pouco mais longo que as transições de tela (300 ms). */
+private const val MAP_DELAY_MS = 320L
+
+@Composable
+private fun StreetMap(me: Place?, pros: List<Professional>, selected: String?, recenter: Int, onSelect: (String?) -> Unit, onRegion: (Region) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val lifecycle = LocalLifecycleOwner.current.lifecycle

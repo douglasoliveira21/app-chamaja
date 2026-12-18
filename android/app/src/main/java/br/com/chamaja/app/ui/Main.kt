@@ -4,6 +4,9 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -61,23 +64,21 @@ fun AppRoot(session: Session, opened: MutableStateFlow<OpenTarget?>) {
     val user by session.user.collectAsStateWithLifecycle()
     if (!ready) return
     // Cada perfil tem seu próprio grafo: ao entrar ou sair, a pilha anterior é descartada.
-    key(user?.id) {
+    // Entrar e sair esmaecem de uma área para a outra, em vez de trocar de uma vez.
+    AnimatedContent(user?.let { it.id to it.isPro }, transitionSpec = { fadeIn(tween(350, delayMillis = 100)) togetherWith fadeOut(tween(150)) }, label = "conta") { account ->
         val nav = rememberNavController()
-        when {
-            user == null -> AuthNav(nav)
-            else -> MainNav(nav, user!!.isPro, opened)
-        }
+        if (account == null) AuthNav(nav) else MainNav(nav, account.second, opened)
     }
 }
 
 @Composable
-private fun AuthNav(nav: NavHostController) = NavHost(nav, "welcome") {
+private fun AuthNav(nav: NavHostController) = NavMotion().let { m -> NavHost(nav, "welcome", enterTransition = m.enter, exitTransition = m.exit, popEnterTransition = m.popEnter, popExitTransition = m.popExit) {
     composable("welcome") { WelcomeScreen({ nav.navigate("register") }, { nav.navigate("register-pro") }, { nav.navigate("login") }) }
     composable("login") { LoginScreen({ nav.back() }, { nav.navigate("forgot") }, { nav.navigate("register") { popUpTo("welcome") } }) }
     composable("register") { RegisterScreen({ nav.back() }, { nav.navigate("login") { popUpTo("welcome") } }) }
     composable("register-pro") { RegisterProScreen({ nav.back() }) }
     composable("forgot") { ForgotScreen({ nav.back() }) }
-}
+} }
 
 @Composable
 private fun MainNav(nav: NavHostController, isPro: Boolean, opened: MutableStateFlow<OpenTarget?>) {
@@ -97,7 +98,9 @@ private fun MainNav(nav: NavHostController, isPro: Boolean, opened: MutableState
     Scaffold(
         containerColor = Canvas, contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (tabs.any { it.route == current }) Column {
+            // Deslize em vez de expandir: não recalcula o layout da tela a cada quadro.
+            AnimatedVisibility(tabs.any { it.route == current }, enter = slideInVertically(tween(250, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(250)),
+                exit = slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(150))) { Column {
                 HorizontalDivider(color = Line)
                 NavigationBar(containerColor = Canvas) {
                     tabs.forEach { t ->
@@ -111,10 +114,12 @@ private fun MainNav(nav: NavHostController, isPro: Boolean, opened: MutableState
                         )
                     }
                 }
-            }
+            } }
         },
     ) { p ->
-        NavHost(nav, "home", Modifier.padding(p).consumeWindowInsets(p)) {
+        val motion = remember(tabs) { NavMotion(tabs.map { it.route }.toSet(), still = if (isPro) emptySet() else setOf("home")) }
+        NavHost(nav, "home", Modifier.padding(p).consumeWindowInsets(p), enterTransition = motion.enter, exitTransition = motion.exit,
+            popEnterTransition = motion.popEnter, popExitTransition = motion.popExit) {
             if (isPro) proGraph(nav) else clientGraph(nav)
             commonGraph(nav, isPro)
         }
