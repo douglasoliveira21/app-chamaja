@@ -13,7 +13,7 @@ import account from './routes/account.js';
 import catalog from './routes/catalog.js';
 import requests from './routes/requests.js';
 import admin from './routes/admin.js';
-import { deletionPage, privacyPage, termsPage } from './legal.js';
+import { deletionPage, homePage, privacyPage, termsPage } from './legal.js';
 
 export async function buildApp({ logger = true } = {}) {
   const app = Fastify({
@@ -45,7 +45,7 @@ export async function buildApp({ logger = true } = {}) {
   await app.register(fastifyStatic, { root: path.join(root, 'admin'), prefix: '/admin/', redirect: true });
 
   app.get('/health', async () => { await query('SELECT 1'); return { status: 'ok' }; });
-  for (const [url, page] of [['/privacidade', privacyPage], ['/termos', termsPage], ['/excluir-conta', deletionPage]]) {
+  for (const [url, page] of [['/', homePage], ['/privacidade', privacyPage], ['/termos', termsPage], ['/excluir-conta', deletionPage]]) {
     app.get(url, (req, reply) => reply.type('text/html; charset=utf-8').send(page()));
   }
 

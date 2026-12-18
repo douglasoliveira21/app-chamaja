@@ -244,5 +244,5 @@ test('LGPD: exportação e exclusão de conta', async () => {
   await call('DELETE', '/v1/me', { token: p1.accessToken, body: { password: 'senha1234' }, status: 204 });
   const left = await db.one(`SELECT count(*)::int AS n FROM users WHERE email LIKE '%cliente1%' OR name LIKE 'Cliente 1%'`);
   assert.equal(left.n, 0);
-  for (const p of ['/health', '/privacidade', '/termos', '/excluir-conta']) await call('GET', p);
+  for (const p of ['/', '/health', '/privacidade', '/termos', '/excluir-conta']) await call('GET', p);
 });

@@ -2,7 +2,7 @@ import { config } from './config.js';
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const page = (title, body) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${title} | ChamaJá</title><style>body{font:16px/1.6 system-ui;max-width:720px;margin:40px auto;padding:0 20px;color:#16132b}h1{color:#6040c8}h2{margin-top:2em;font-size:1.15em}</style>
+<title>${title === 'ChamaJá' ? title : `${title} | ChamaJá`}</title><style>body{font:16px/1.6 system-ui;max-width:720px;margin:40px auto;padding:0 20px;color:#16132b}h1{color:#6040c8}h2{margin-top:2em;font-size:1.15em}</style>
 <h1>${title}</h1>${body}</html>`;
 const contact = () => (config.privacyEmail ? `<a href="mailto:${esc(config.privacyEmail)}">${esc(config.privacyEmail)}</a>` : 'o suporte da plataforma');
 
@@ -36,3 +36,19 @@ export const deletionPage = () => page('Excluir conta', `
 <p>No aplicativo ChamaJá, abra <b>Perfil</b>, toque em <b>Excluir minha conta</b> e confirme com sua senha.</p>
 <p>São apagados nome, e-mail, telefone, documento, endereço, fotos, mensagens e sessões. Solicitações abertas são canceladas. O histórico de serviços e os registros de segurança permanecem sem seus dados pessoais.</p>
 <p>Não consegue entrar no aplicativo? Fale com ${contact()}.</p>`);
+
+/** Página inicial pública: apresenta o app e leva às políticas (exigido pelo Google para o login). */
+export const homePage = () => page('ChamaJá', `
+<p><b>Encontre o profissional ideal perto de você.</b> O ChamaJá é um aplicativo Android que conecta clientes a profissionais autônomos da sua região: eletricistas, encanadores, pintores, pedreiros, diaristas e outros.</p>
+<h2>Para clientes</h2><ul>
+<li>Veja no mapa os profissionais próximos, com avaliações, serviços e preços.</li>
+<li>Peça orçamentos com fotos, converse pelo chat e acompanhe cada contratação.</li>
+<li>Avalie o serviço ao final.</li></ul>
+<h2>Para profissionais</h2><ul>
+<li>Cadastre seus serviços, área de atendimento e disponibilidade.</li>
+<li>Receba pedidos, envie orçamentos e acompanhe seus resultados.</li></ul>
+<h2>Informações</h2><ul>
+<li><a href="/privacidade">Política de privacidade</a></li>
+<li><a href="/termos">Termos de uso</a></li>
+<li><a href="/excluir-conta">Como excluir sua conta</a></li></ul>
+<p>Contato: ${contact()}.</p>`);
