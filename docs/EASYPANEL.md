@@ -91,20 +91,33 @@ Na URL, escreva `@` como `%40` se ele aparecer no usuário ou na senha. Para a p
 
 ## Fase 7: push e login com Google
 
-O mapa já funciona sem chave nem pagamento (MapLibre, OpenFreeMap e OpenStreetMap). Cada item é independente. Os valores do app vão em `android/local.properties`, e depois é preciso recompilar. Veja [Instalação](INSTALACAO.md#3-configurar-e-compilar-o-app).
-
-| Recurso | No app | No EasyPanel |
-|---|---|---|
-| Push | `FIREBASE_*` (quatro valores) | `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço em uma linha |
-| Login com Google | `GOOGLE_WEB_CLIENT_ID` | `GOOGLE_CLIENT_ID` com o mesmo valor |
-
-Para pôr o JSON em uma linha:
+O mapa já funciona sem chave nem pagamento (MapLibre, OpenFreeMap e OpenStreetMap). Os valores do app vão em `android/local.properties`; depois é preciso recompilar. Você vai usar o pacote `br.com.chamaja.app` e o SHA-1 do certificado de assinatura:
 
 ```powershell
-Get-Content conta-de-servico.json -Raw | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 5 | Set-Clipboard
+& "$env:JAVA_HOME\bin\keytool" -list -v -keystore android\release.jks -alias chamaja
 ```
 
-**Conferência:** uma mensagem chega com o app fechado e o botão do Google aparece no login.
+### Push (Firebase, gratuito)
+
+1. No [Firebase](https://console.firebase.google.com), crie um projeto e adicione um app Android com o pacote e o SHA-1. Ignore as instruções de `build.gradle`: o projeto não usa o plugin.
+2. Baixe o `google-services.json` e copie dele, para `local.properties`: `FIREBASE_PROJECT_ID` (`project_id`), `FIREBASE_SENDER_ID` (`project_number`), `FIREBASE_APP_ID` (`mobilesdk_app_id`) e `FIREBASE_API_KEY` (`current_key`).
+3. Em **Configurações do projeto > Contas de serviço**, gere uma chave privada. Ela é secreta. Copie em uma linha e cole no EasyPanel como `FIREBASE_SERVICE_ACCOUNT=`:
+
+   ```powershell
+   Get-Content conta-de-servico.json -Raw | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 5 | Set-Clipboard
+   ```
+
+### Login com Google (gratuito)
+
+1. No [Google Cloud](https://console.cloud.google.com), abra **Google Auth Platform**.
+2. **Branding**: nome do app, e-mail de suporte, página inicial `https://SUA-API/`, privacidade `https://SUA-API/privacidade`, termos `https://SUA-API/termos`, domínio autorizado (por exemplo, `seudominio.com.br`) e e-mail de contato. **Não envie logotipo**: ele exige verificação do Google, que pode levar semanas.
+3. **Público-alvo**: Externo, e **Publicar app** (status Em produção).
+4. **Clientes**: crie um do tipo **Android** (pacote e SHA-1) e um do tipo **Aplicativo da Web** (sem origens nem redirecionamentos). Os dois precisam estar no mesmo projeto.
+5. O ID do cliente **Web** vai em `GOOGLE_WEB_CLIENT_ID` (app) e em `GOOGLE_CLIENT_ID` (EasyPanel). A chave secreta do cliente não é usada.
+
+Contas cujo e-mail já está cadastrado com senha não são vinculadas ao Google automaticamente: a pessoa entra com a senha.
+
+**Conferência:** uma notificação chega com o app fechado, e o botão "Continuar com o Google" cria e abre uma conta de cliente.
 
 ## Fase 8: backups
 
