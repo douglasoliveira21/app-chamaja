@@ -328,9 +328,16 @@ class ProfessionalVm @Inject constructor(private val catalog: CatalogRepository,
     fun report(reason: String, details: String, done: (String) -> Unit) = run { done(catalog.report(id, reason, details)) }
 }
 
+/** Link oficial do WhatsApp: abre o WhatsApp ou o WhatsApp Business e, sem nenhum dos dois, o navegador. */
+fun whatsAppLink(phone: String, text: String): String {
+    val digits = phone.filter(Char::isDigit).let { if (it.length in 10..11) "55$it" else it }
+    val message = if (text.isBlank()) "" else "?text=" + java.net.URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+    return "https://wa.me/$digits$message"
+}
+
 fun openWhatsApp(context: Context, phone: String, text: String) {
-    val uri = Uri.Builder().scheme("whatsapp").authority("send").appendQueryParameter("phone", "55$phone").appendQueryParameter("text", text).build()
-    try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: ActivityNotFoundException) { Toast.makeText(context, "O WhatsApp não está instalado neste aparelho.", Toast.LENGTH_LONG).show() }
+    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(whatsAppLink(phone, text)))) }
+    catch (_: ActivityNotFoundException) { Toast.makeText(context, "Não foi possível abrir o WhatsApp neste aparelho.", Toast.LENGTH_LONG).show() }
 }
 
 @Composable
